@@ -25,7 +25,7 @@ J(G) = ½χ²(G) + ½ ln m · (|G| + λ·Σuₑ): невязка, сложнос
 ## Лабораторная №2
 
 Выполненный отдельный ноутбук: [`notebooks/lab2_interventions.ipynb`](notebooks/lab2_interventions.ipynb).
-Выбранная тройка: остаточный бутстреп коэффициентов, условное Gaussian-зашумление отклика, одномерный Wasserstein-1.
+Выбранная тройка: остаточный бутстреп коэффициентов, условное Gaussian-зашумление зависимой переменной, одномерный Wasserstein-1.
 Параметры моделей и инструкция запуска: [`docs/LAB2_GUIDE.md`](docs/LAB2_GUIDE.md).
 Переиспользуемый код: `src/emlab/intervention.py`; результаты: `results/lab2/`.
 Окружение `.venv`, версии — `environment-lab2.txt`, раскрытие ИИ — `docs/AI_USAGE_LAB2.md`.

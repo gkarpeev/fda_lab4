@@ -60,7 +60,7 @@
   \begin{tabular}{@{}l@{\quad}l@{}}
     \toprule
     из ЛР1 & модели: два связанных контура; дисперсия кварцевого стекла и воды \\
-    из ЛР2 & бутстреп; интервенция — шум в отклике; расстояние Вассерштейна $\Wone$ \\
+    из ЛР2 & бутстреп, интервенция, расстояние Вассерштейна $\Wone$ \\
     новое  & семплер графов, критерий устойчивости ребра и порог, целевая функция \\
     \bottomrule
   \end{tabular}
@@ -73,12 +73,14 @@
   \centering
   \includegraphics[width=0.70\textwidth]{candidates}
 
+  {\small
   \begin{tabular}{@{}l@{\quad}l@{}}
-    $y=f_G(w,x)$ & модель: $x$ — время или длина волны, $y$ — ток или $n^2-1$ \\
-    $G$ & граф: набор рёбер из $K$ кандидатов, $|G|$ — число рёбер \\
-    $w_e$ & параметр ребра $e$; без ребра $w_e=w_e^0$ — значение удаления из ЛР2 \\
+    $x,\ y$ & контуры: $y$ — ток вторичного контура в момент времени $x$ \\
+    & дисперсия: $y=n^2-1$ на длине волны $x$; $n$ — показатель преломления \\
+    $G$ & граф: набор рёбер из $K$ кандидатов; $|G|$ — число рёбер \\
+    $w_e$ & параметр регрессии на ребре $e$; без ребра он не оценивается: $w_e=w_e^0\approx0$ \\
     & сплошные рёбра порождали данные, пунктирные — лишние
-  \end{tabular}
+  \end{tabular}}
 \end{frame}
 
 \begin{frame}{Целевая функция}
@@ -92,7 +94,8 @@
 
   \begin{tabular}{@{}l@{\quad}l@{}}
     $\pi(G)$ & распределение, из которого семплируются графы \\
-    $\chi^2(G)$ & взвешенная сумма квадратов остатков после подгонки параметров \\
+    $J(G)$ & целевая функция: чем она меньше, тем вероятнее граф \\
+    $\chi^2(G)$ & сумма квадратов отклонений модели от данных при наилучших $w_e$ \\
     $m$ & число наблюдений \\
     $u_e\in[0,1]$ & неустойчивость ребра $e$ к интервенции \\
     $\lambda$ & вес неустойчивости: $0$ без интервенции, $\Weight$ с интервенцией \\
@@ -102,85 +105,81 @@
   Порог: удаление ребра $e$ выгодно, если $\chi^2$ растёт не более чем на $(1+\lambda u_e)\ln m$.
 \end{frame}
 
-\begin{frame}{Критерий устойчивости ребра и порог}
-  \vspace{-1.2em}
+\begin{frame}{Критерий устойчивости ребра}
   \[
     \rho_e=\frac{\overline{\Wone(P_e,P'_e)}}{\Wone(P_e,\delta_{w_e^0})}
     \;\begin{array}{@{}l@{}}
       \leftarrow\text{\small\ сдвиг $w_e$ при интервенции}\\[0.6ex]
       \leftarrow\text{\small\ сдвиг $w_e$ при удалении ребра}
     \end{array}
-    \qquad\qquad
-    \begin{array}{@{}l@{}}
-      u_e=\min(1,\rho_e)\\[0.6ex]
-      \text{порог: }\rho_e=1
-    \end{array}
+    \qquad\qquad u_e=\min(1,\rho_e)
   \]
-  \vspace{-0.5em}
-  {\small
+  \medskip
+
   \begin{tabular}{@{}l@{\quad}l@{}}
-    $y'=y+\alpha s(x)\xi$ & интервенция уровня $\alpha$: шум $\xi\sim N(0,1)$, $s(x)$ — масштаб ошибки \\
-    $P_e,\ P'_e$ & бутстреп-распределения $w_e$ до и после; черта — среднее по $\Repeats$ шумам $\xi$ \\
-    $\delta_{w_e^0}$ & распределение, сосредоточенное в значении удаления $w_e^0$ \\
-  \end{tabular}}
-  \smallskip
+    $y'=y+\alpha s(x)\xi$ & интервенция: к $y$ добавлен шум, $\alpha$ — его уровень \\
+    $s(x)$, $\xi$ & стандартное отклонение ошибки измерения $y$ в точке $x$; $\xi\sim N(0,1)$ \\
+    $P_e,\ P'_e$ & бутстреп-распределения параметра $w_e$ до и после интервенции \\
+    $\Wone$, черта & расстояние Вассерштейна; среднее по $\Repeats$ реализациям шума $\xi$ \\
+    $\delta_{w_e^0}$ & ребро удалено: вся вероятность в одной точке $w_e^0$ \\
+    $\rho_e,\ u_e$ & относительный сдвиг и неустойчивость ребра $e$ \\
+  \end{tabular}
+  \bigskip
 
-  {\centering\includegraphics[width=0.58\textwidth]{stability_profile}\par}
-  \smallskip
-
-  При $\alpha=\Alpha$: у порождающих рёбер $\rho_e\le\RhoTruthMax$,
-  у $\RhoExtraRlcEdge$ — $\RhoExtraRlc$, у $\RhoExtraSilicaEdge$ — $\RhoExtraSilica$.
+  Порог $\rho_e=1$: интервенция сдвигает параметр так же сильно, как удаление ребра.\\
+  При $\alpha=\Alpha$ у порождающих рёбер $\rho_e\le\RhoTruthMax$,
+  у лишних $\RhoExtraRlcEdge$ и $\RhoExtraSilicaEdge$ — $\RhoExtraRlc$ и $\RhoExtraSilica$.
 \end{frame}
 
 \begin{frame}{Алгоритм}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.47\textwidth}
-      \begin{enumerate}
-        \item $G_0$ — полный, пустой или случайный граф.
-        \item Предложить $G'\sim Q(\,\cdot\mid G_t)$: добавить или удалить ребро либо,
-              с вероятностью $p_s=\SwapShare$, заменить ребро другим.
-        \item Принять $G_{t+1}=G'$ с вероятностью $A(G_t,G')$, иначе $G_{t+1}=G_t$.
-        \item Выбрать $G^*=\arg\min_t J(G_t)$.
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.50\textwidth}
-      Переработка structure MCMC
-      \smallskip
-
-      \small
-      \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}p{0.40\linewidth}@{}}
-        \toprule
-        & было & стало \\
-        \midrule
-        ход & обратить ребро & заменить ребро другим \\
-        \addlinespace
-        цель & $p(G\mid y)$ & $\exp(-J(G))$ \\
-        \addlinespace
-        удаление & равномерно & с весом $v_e=\varepsilon+u_e$, $\varepsilon>0$ \\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-  \end{columns}
-  \medskip
+  \begin{enumerate}
+    \item Начальный граф $G_0$ — полный, пустой или случайный.
+    \item Из текущего графа $G_t$ предложить новый $G'$: добавить или удалить ребро либо,
+          с вероятностью $\SwapShare$, заменить ребро другим.
+    \item Принять $G_{t+1}=G'$ с вероятностью $A(G_t,G')$, иначе $G_{t+1}=G_t$.
+    \item Выбрать $G^*$ — граф с наименьшим $J$.
+  \end{enumerate}
   \[
     A(G_t,G')=\min\Bigl\{1,\ \exp\bigl(J(G_t)-J(G')\bigr)\,\frac{Q(G_t\mid G')}{Q(G'\mid G_t)}\Bigr\}
   \]
+  {\centering
+  \begin{tabular}{@{}l@{\quad}l@{}}
+    $A(G_t,G')$ & вероятность принять $G'$ \\
+    $Q(G'\mid G_t)$ & вероятность предложить $G'$ из $G_t$ \\
+  \end{tabular}\par}
+\end{frame}
+
+\begin{frame}{Переработка алгоритма}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}@{}}
+    \toprule
+    & structure MCMC & в работе & зачем \\
+    \midrule
+    ход & обратить ребро & заменить ребро другим & выйти из графа, где одно ребро подменило другое \\
+    \addlinespace
+    цель & апостериорная вероятность графа & $\pi(G)\propto\exp(-J(G))$ & учесть интервенцию при выборе графа \\
+    \addlinespace
+    удаление & равновероятно & неустойчивые рёбра предлагаются чаще & предложения принимаются чаще \\
+    \bottomrule
+  \end{tabular}
+  \bigskip
+
+  Structure MCMC: Madigan, York (1995); Giudici, Castelo (2003).
 \end{frame}
 
 \begin{frame}{Корректность}
   \begin{tabular}{@{}l@{\quad}l@{}}
     \toprule
-    обратимость & $\pi(G)\,Q(G'\mid G)\,A(G,G')$ симметрично по $G$ и $G'$ \\
-    неприводимость & $v_e>0$: между любыми графами не более $K$ ходов \\
+    обратимость & поток $\pi(G)\,Q(G'\mid G)\,A(G,G')$ из $G$ в $G'$ равен обратному \\
+    неприводимость & любой граф достижим из любого не более чем за $K$ ходов \\
     апериодичность & в пустом и полном графе ход замены оставляет цепь на месте \\
     \bottomrule
   \end{tabular}
   \smallskip
 
-  $\Rightarrow$ при любом $G_0$ частоты графов в цепи сходятся к $\pi(G)$.
+  $\Rightarrow$ при любом начальном графе $G_0$ частоты графов в цепи сходятся к $\pi(G)$.
 
   \begin{center}
-    \includegraphics[width=0.68\textwidth]{rlc_posterior}
+    \includegraphics[width=0.66\textwidth]{rlc_posterior}
   \end{center}
   \vspace{-0.7em}
   Перебор $\RlcGraphs$ графов: полная вариация между частотами в цепях и $\pi$ не больше $\RlcDistance$.
@@ -191,8 +190,8 @@
   \includegraphics[width=0.92\textwidth]{rlc_sequence}
   \medskip
 
-  Цепь теряет $M$ на шаге $\LostStep$, возвращает его заменой на шаге $\BackStep$\\
-  и приходит в $\RlcSelected$ на шаге $\TruthStep$.
+  Цепь теряет индуктивную связь $M$ на шаге $\LostStep$, возвращает её заменой на шаге $\BackStep$\\
+  и приходит в порождающий граф $\RlcSelected$ на шаге $\TruthStep$.
 \end{frame}
 
 \begin{frame}{Выбор графа}
@@ -228,9 +227,9 @@
       \raggedright
       Итоги
       \begin{itemize}
-        \item RMSE на отложенной сетке меньше допуска $\tau$ в~$\RmseMargin$ раз и более.
+        \item Среднеквадратичная ошибка (RMSE) на отложенной сетке меньше допуска $\tau$ из ЛР2 в~$\RmseMargin$ раз и более.
         \item Выбор графа интервенция не меняет: лишние рёбра проигрывают и без неё.
-        \item Шум в отклике не проверяет направление связи.
+        \item Шум в зависимой переменной не проверяет направление связи.
       \end{itemize}
     \end{column}
   \end{columns}
