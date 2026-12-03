@@ -1,0 +1,108 @@
+{
+  "description": "External data of laboratory 4: numpy arrays read with numpy.load(allow_pickle=False) and one CSV table read as text; loaders check sha256 before use.",
+  "files": {
+    "maze/well_train_0.npz": {
+      "repository": "https://github.com/Chessmatus/navie-stocks-aero",
+      "commit": "378f53ba643946c77a8ec62c28f0ce7b8c3bc0fe",
+      "path": "lab03/data/well_train_0.npz",
+      "dataset": "The Well, polymathic-ai/acoustic_scattering_maze (published simulation)",
+      "upstream_url": "https://huggingface.co/datasets/polymathic-ai/acoustic_scattering_maze/resolve/8df383a3223f40f7ce66fe77b4ff4d7006dbc272/data/train/acoustic_scattering_maze_chunk_0.hdf5",
+      "upstream_revision": "8df383a3223f40f7ce66fe77b4ff4d7006dbc272",
+      "upstream_sample": 0,
+      "licence": "CC-BY-4.0 (as stated in lab03/sources.json of the repository)",
+      "sha256": "3b5c65b558f53d65b4cc11b0078206ba09ab3bd3d992b7335e7383db576a2084"
+    },
+    "maze/well_valid_0.npz": {
+      "repository": "https://github.com/Chessmatus/navie-stocks-aero",
+      "commit": "378f53ba643946c77a8ec62c28f0ce7b8c3bc0fe",
+      "path": "lab03/data/well_valid_0.npz",
+      "dataset": "The Well, polymathic-ai/acoustic_scattering_maze (published simulation)",
+      "upstream_url": "https://huggingface.co/datasets/polymathic-ai/acoustic_scattering_maze/resolve/8df383a3223f40f7ce66fe77b4ff4d7006dbc272/data/valid/acoustic_scattering_maze_chunk_16.hdf5",
+      "upstream_revision": "8df383a3223f40f7ce66fe77b4ff4d7006dbc272",
+      "upstream_sample": 0,
+      "licence": "CC-BY-4.0 (as stated in lab03/sources.json of the repository)",
+      "sha256": "615bd46995811b977ff8aca5e09738cba30652b9377eca4115ea5ea925aee8ea"
+    },
+    "maze/well_valid_1.npz": {
+      "repository": "https://github.com/Chessmatus/navie-stocks-aero",
+      "commit": "378f53ba643946c77a8ec62c28f0ce7b8c3bc0fe",
+      "path": "lab03/data/well_valid_1.npz",
+      "dataset": "The Well, polymathic-ai/acoustic_scattering_maze (published simulation)",
+      "upstream_url": "https://huggingface.co/datasets/polymathic-ai/acoustic_scattering_maze/resolve/8df383a3223f40f7ce66fe77b4ff4d7006dbc272/data/valid/acoustic_scattering_maze_chunk_16.hdf5",
+      "upstream_revision": "8df383a3223f40f7ce66fe77b4ff4d7006dbc272",
+      "upstream_sample": 1,
+      "licence": "CC-BY-4.0 (as stated in lab03/sources.json of the repository)",
+      "sha256": "e6b8a2f6dbe391238305a4dd40227ceaab3331e889bb84044c4f784fc867a4ed"
+    },
+    "maze/well_valid_2.npz": {
+      "repository": "https://github.com/Chessmatus/navie-stocks-aero",
+      "commit": "378f53ba643946c77a8ec62c28f0ce7b8c3bc0fe",
+      "path": "lab03/data/well_valid_2.npz",
+      "dataset": "The Well, polymathic-ai/acoustic_scattering_maze (published simulation)",
+      "upstream_url": "https://huggingface.co/datasets/polymathic-ai/acoustic_scattering_maze/resolve/8df383a3223f40f7ce66fe77b4ff4d7006dbc272/data/valid/acoustic_scattering_maze_chunk_16.hdf5",
+      "upstream_revision": "8df383a3223f40f7ce66fe77b4ff4d7006dbc272",
+      "upstream_sample": 2,
+      "licence": "CC-BY-4.0 (as stated in lab03/sources.json of the repository)",
+      "sha256": "819de4698ad8db8afaca5bf5e22e97b4e563d7d02f54f08be4d2b85addaa6b91"
+    },
+    "maze/well_test_0.npz": {
+      "repository": "https://github.com/Chessmatus/navie-stocks-aero",
+      "commit": "378f53ba643946c77a8ec62c28f0ce7b8c3bc0fe",
+      "path": "lab03/data/well_test_0.npz",
+      "dataset": "The Well, polymathic-ai/acoustic_scattering_maze (published simulation)",
+      "upstream_url": "https://huggingface.co/datasets/polymathic-ai/acoustic_scattering_maze/resolve/8df383a3223f40f7ce66fe77b4ff4d7006dbc272/data/test/acoustic_scattering_maze_chunk_18.hdf5",
+      "upstream_revision": "8df383a3223f40f7ce66fe77b4ff4d7006dbc272",
+      "upstream_sample": 0,
+      "licence": "CC-BY-4.0 (as stated in lab03/sources.json of the repository)",
+      "sha256": "72c94cfcff1092ddbc3e7e3d0c27c99e5f569aa41bdba254d25717fc6b42cd3a"
+    },
+    "maze/well_test_1.npz": {
+      "repository": "https://github.com/Chessmatus/navie-stocks-aero",
+      "commit": "378f53ba643946c77a8ec62c28f0ce7b8c3bc0fe",
+      "path": "lab03/data/well_test_1.npz",
+      "dataset": "The Well, polymathic-ai/acoustic_scattering_maze (published simulation)",
+      "upstream_url": "https://huggingface.co/datasets/polymathic-ai/acoustic_scattering_maze/resolve/8df383a3223f40f7ce66fe77b4ff4d7006dbc272/data/test/acoustic_scattering_maze_chunk_18.hdf5",
+      "upstream_revision": "8df383a3223f40f7ce66fe77b4ff4d7006dbc272",
+      "upstream_sample": 1,
+      "licence": "CC-BY-4.0 (as stated in lab03/sources.json of the repository)",
+      "sha256": "abddfb55f1bea3e9a3f06c1e56e9dfbac8177339f53475af79a32ae6bec67bd4"
+    },
+    "maze/well_test_2.npz": {
+      "repository": "https://github.com/Chessmatus/navie-stocks-aero",
+      "commit": "378f53ba643946c77a8ec62c28f0ce7b8c3bc0fe",
+      "path": "lab03/data/well_test_2.npz",
+      "dataset": "The Well, polymathic-ai/acoustic_scattering_maze (published simulation)",
+      "upstream_url": "https://huggingface.co/datasets/polymathic-ai/acoustic_scattering_maze/resolve/8df383a3223f40f7ce66fe77b4ff4d7006dbc272/data/test/acoustic_scattering_maze_chunk_18.hdf5",
+      "upstream_revision": "8df383a3223f40f7ce66fe77b4ff4d7006dbc272",
+      "upstream_sample": 2,
+      "licence": "CC-BY-4.0 (as stated in lab03/sources.json of the repository)",
+      "sha256": "325f186a5930d47a4477131a62dbb11c0b45190c8a6089ae0a9d95c70f708934"
+    },
+    "euler/well_sample.npz": {
+      "repository": "https://github.com/Dimundel/euler-quadrants-lab",
+      "commit": "d43463ac675954ae04ce90121a4490b292011445",
+      "path": "data/processed/well_sample.npz",
+      "dataset": "The Well, polymathic-ai/euler_multi_quadrants_openBC (published simulation); trajectory 0, frames 0, 1, 2, 4, 6, 8, 10, 512x512 averaged to 64x64 cells",
+      "upstream_url": "https://huggingface.co/datasets/polymathic-ai/euler_multi_quadrants_openBC/resolve/84e3eb65faf286533714295515caf9b99b4717a7/data/test/euler_multi_quadrants_openBC_gamma_1.4_Dry_air_20_chunk_40.hdf5",
+      "upstream_revision": "84e3eb65faf286533714295515caf9b99b4717a7",
+      "licence": "CC-BY-4.0",
+      "sha256": "4d1a3e3c99b6a08388f9951b87cacd9e064699c9a9754e53f8f63b8070c704f1"
+    },
+    "turbine/measurement_crop.npz": {
+      "dataset": "DataverseNO, doi:10.18710/SX0ZQT, version 1: velocity in the wake of a model turbine (measurement)",
+      "licence": "CC0",
+      "origin": "frames 2732..2817 of the data set (86 consecutive frames at 500 Hz), cropped with prepare_measurements of https://github.com/Chessmatus/navie-stocks-aero (lab01/experiment.py, commit 13e4e8faf8154baa677e40da4817a32c883ab3ed)",
+      "sha256": "30065790b0dd0d827d3e5ea9c116ff2065820db9ff0f2ce104840d465cd3333a"
+    },
+    "elastic/Ecoflex_00-30.csv": {
+      "repository": "https://github.com/LucMarechal/Soft-Robotics-Materials-Database",
+      "commit": "8ff66c3bdc17bd226eabe83b778e13ea1e2ef8ce",
+      "path": "Tensile-Tests-Data/Ecoflex 00-30.csv",
+      "url": "https://raw.githubusercontent.com/LucMarechal/Soft-Robotics-Materials-Database/8ff66c3bdc17bd226eabe83b778e13ea1e2ef8ce/Tensile-Tests-Data/Ecoflex%2000-30.csv",
+      "dataset": "Soft Robotics Materials Database: uniaxial pull-to-failure test of Ecoflex 00-30 silicone (measurement); Marechal et al. (2021), Soft Robotics 8(3), 284-297, doi:10.1089/soro.2019.0115",
+      "licence": "ODbL-1.0 (database), DbCL-1.0 (contents)",
+      "pinned_by": "https://github.com/mikhmed-nabiev/stress-tensors-and-elasticity-equations-lab at commit 88064a33fd26da829c76861bcb2c76626d10c082, src/hyperfit/sources.py (URL and sha256 of source 1 of laboratory 1, topic 7)",
+      "sha256": "34c00bcc55c401e2c6da596222deed71a8a51ba0be590a5aebe32eac07a19b27"
+    }
+  }
+}

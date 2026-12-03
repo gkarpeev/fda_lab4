@@ -1,0 +1,245 @@
+% Презентация ЛР4 (тема 3: потоковые нейросети).
+% Сборка: python scripts/build_lab4_slides.py — пишет lab4_numbers.tex (числа из results/lab4)
+% и lab4_fonts.tex, затем компилирует tectonic. Рисунки — выходы ноутбука в results/lab4.
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage{fontspec}
+\input{lab4_fonts.tex}
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\graphicspath{{../results/lab4/}}
+\input{lab4_numbers.tex}
+
+\definecolor{mred}{RGB}{200,16,46}
+\definecolor{mgray}{RGB}{236,236,236}
+\usefonttheme[onlymath]{serif}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{frametitle}{fg=mred,bg=mgray}
+\setbeamercolor{title}{fg=mred,bg=mgray}
+\setbeamercolor{structure}{fg=mred!80!black}
+\setbeamerfont{frametitle}{size=\large}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3ex,dp=1.4ex,leftskip=0.6em]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamerfont{footline}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{1em}\vspace{0.8ex}}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamersize{text margin left=1.2em,text margin right=1.2em}
+\newcommand{\Wone}{W_1}
+\newcommand{\True}{G^{\circ}}
+\newcommand{\Best}{G^{*}}
+\newcommand{\Forecast}{\hat G}
+
+\title{Прогноз графа модели потоковой нейросетью}
+\subtitle{Лабораторная работа 4}
+\author{Карпеев Глеб}
+\date{2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \vspace*{-0.4em}
+  \begin{beamercolorbox}[wd=\textwidth,sep=0.9em,center]{title}
+    {\large\inserttitle}\par\vspace{0.4em}
+    {\color{black}\small\insertsubtitle}
+  \end{beamercolorbox}
+  \vspace{2.2em}
+  \centering
+  \insertauthor\par\vspace{2.2em}
+  \insertdate
+\end{frame}
+
+\begin{frame}{Задача}
+  Обучить сеть на коллекции пар «выборка — граф модели».\\
+  Для новой выборки спрогнозировать граф как последовательность графов.
+  \bigskip
+
+  \begin{tabular}{@{}l@{\quad}l@{}}
+    \toprule
+    из ЛР1 & данные и уравнения девяти проектов, синтетические уравнения по темам \\
+    из ЛР2 & бутстреп, интервенция, расстояние Вассерштейна $\Wone$ \\
+    из ЛР3 & целевая функция графа $J(G)$, семплер Метрополиса — Хастингса \\
+    новое  & коллекция, потоковая сеть, прогноз, отказ вне коллекции \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Выборка и граф модели}
+  \centering
+  \includegraphics[width=0.84\textwidth]{library}
+
+  {\small
+  \begin{tabular}{@{}l@{\quad}l@{}}
+    $a,\ b,\ f$ & два измеренных поля и известный вход; точка — производная по времени \\
+    $\partial,\ \Delta$ & производные по пространству первого и второго порядка; $a\,\partial a$ — перенос \\
+    $G$ & граф: набор рёбер «слагаемое $\to$ производная» из $K=\Edges$ кандидатов \\
+    $w_e$ & параметр ребра $e$: производная равна сумме слагаемых графа с параметрами $w_e$ \\
+  \end{tabular}}
+\end{frame}
+
+\begin{frame}{Коллекция и цели обучения}
+  \vspace{0pt}% иначе beamer примет группу ниже за подзаголовок и не напечатает её
+  {\small
+  \begin{tabular}{@{}lcc>{\raggedright\arraybackslash}p{0.56\textwidth}@{}}
+    \toprule
+    выборки & моделей & выборок & данные \\
+    \midrule
+    синтетические & \ModelsSynthetic & \SamplesSynthetic & расчёт по уравнениям тем ЛР1 \\
+    проекты ЛР1 & \ModelsLab & \SamplesLab & одно измерение, два опубликованных расчёта, шесть расчётов по уравнениям проектов \\
+    вне библиотеки & \ModelsOutside & \SamplesOutside & измерение: растяжение силикона, тема 7 \\
+    \bottomrule
+  \end{tabular}}
+  \smallskip
+
+  У выборки \Copies\ копии с интервенцией: шум в $\alpha=\CopyLevels$ ошибки измерения.
+  \[
+    J(G)=\underbrace{\tfrac12\chi^2(G)}_{\text{невязка}}
+    +\tfrac12\ln m\,\Bigl(\underbrace{|G|}_{\text{число рёбер}}
+    +\lambda\underbrace{\textstyle\sum_{e\in G}u_e}_{\substack{\text{неустойчивость}\\ \text{к интервенции}}}\Bigr)
+  \]
+  {\small
+  \begin{tabular}{@{}l@{\quad}l@{}}
+    $J(G)$ & целевая функция ЛР3; $m$ — число строк регрессии, $u_e\in[0,1]$, $\lambda=\Weight$ \\
+    $\True$ & порождающий граф: рёбра уравнения выборки; у измерения — ожидаемого \\
+    $\Best$ & граф с наименьшим $J$, найден перебором \\
+    $\beta=\MainBeta$ & вероятность того, что целевой граф — $\True$; иначе это один из \Draws\ графов семплера \\
+  \end{tabular}}
+\end{frame}
+
+\begin{frame}{Алгоритм}
+  \begin{enumerate}
+    \item Путь: граф $z_\tau$ берёт каждое ребро из целевого графа $z_1$ с вероятностью $\tau$,\\
+          иначе из исходного графа $z_0$.
+    \item Обучение: сеть $p_\theta^k(z_\tau,\tau,c)$ — вероятность того, что ребро $k$ есть в $z_1$;\\
+          функция потерь — перекрёстная энтропия.
+    \item Прогноз от пустого графа: на шаге $n=0,\dots,N-1$ ребро с вероятностью\\
+          $1/(N-n)$ получает новое значение: 1 с вероятностью $p_\theta^k$, иначе 0.
+    \item Ответ $\Forecast$ — самый частый конечный граф из $D$ цепей.
+  \end{enumerate}
+  \medskip
+
+  {\small
+  \begin{tabular}{@{}l@{\quad}l@{}}
+    $z\in\{0,1\}^K$ & граф как вектор рёбер: $z^k=1$, если ребро $k$ есть \\
+    $\tau\in[0,1]$ & время потока; на шаге $n$ оно равно $n/N$ \\
+    $\theta$ & веса сети \\
+    $c$ & описание выборки, \ConditionSize\ чисел: по ним невязка любого графа считается точно \\
+    $N,\ D$ & \Steps\ шага и \ForecastDraws\ цепей \\
+  \end{tabular}}
+\end{frame}
+
+\begin{frame}{Переработка алгоритма}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.29\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}@{}}
+    \toprule
+    & в статьях & в работе & зачем \\
+    \midrule
+    состояние & строка токенов & вектор рёбер $z$ & состояние — граф модели \\
+    \addlinespace
+    начало & маска или шум & пустой граф & каждый граф цепи можно подогнать к данным \\
+    \addlinespace
+    условие & нет или текст & описание выборки $c$ & одна сеть на всю коллекцию \\
+    \addlinespace
+    цели & данные & $\True$ и графы семплера ЛР3 & верная структура и~малое~$J$ \\
+    \addlinespace
+    ответ & один семпл & самый частый граф; при~отказе — пустой & одна модель на выборку \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  Основа — discrete flow matching: Gat и др. (2024); Campbell и др. (2024).
+\end{frame}
+
+\begin{frame}{Корректность}
+  Если сеть возвращает точную вероятность ребра в цели при текущем графе $z_\tau$,\\
+  то при $N\to\infty$ распределение конечного графа цепи равно распределению целей.
+
+  \begin{center}
+    \includegraphics[width=0.72\textwidth]{correctness}
+  \end{center}
+  \vspace{-0.7em}
+  Задача из трёх рёбер: цели — пустой и полный граф поровну, расчёт точный.\\
+  От пустого графа при $N=\Steps$ полная вариация равна \ExactAtSteps.\\
+  Контроль не смотрит на текущий граф и остаётся на \ExactControl.
+\end{frame}
+
+\begin{frame}{Последовательность графов}
+  \centering
+  \includegraphics[width=0.61\textwidth]{sequence_lab06-rlc}
+  \smallskip
+
+  \raggedright
+  RLC-контур темы 6: $a$ — заряд, $b$ — ток, $f$ — напряжение на входе.\\
+  Вверху — одна цепь от пустого графа до порождающего.\\
+  В~нём заканчиваются \RlcShare\ цепей. Внизу — параметры $w_e$ рёбер вдоль цепи.
+\end{frame}
+
+\begin{frame}{Результаты на тесте}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \includegraphics[width=\textwidth]{models}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \raggedright
+      {\small
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        доля выборок & синтетика & ЛР1 \\
+        \midrule
+        граф равен $\True$ \\
+        \quad сеть & \TestSyntheticNetwork & \TestLabNetwork \\
+        \quad минимум $J$ & \TestSyntheticMinimiser & \TestLabMinimiser \\
+        \addlinespace
+        тот же граф у копий \\
+        \quad сеть & \SameSyntheticNetwork & \SameLabNetwork \\
+        \quad минимум $J$ & \SameSyntheticMinimiser & \SameLabMinimiser \\
+        \bottomrule
+      \end{tabular}}
+      \medskip
+
+      Сеть обучалась на порождающих графах этих моделей, минимум $J$ их не использует.
+      \smallskip
+
+      Эйлер из ЛР1: у сети \EulerNetwork, у~минимума $J$ \EulerMinimiser.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Вне коллекции}
+  \centering
+  \includegraphics[width=0.71\textwidth]{held_out}
+  \smallskip
+
+  \raggedright
+  Без одной модели в обучении: от \HeldRlc\ (RLC-контур) до \HeldMaxwell\ (Максвелл).\\
+  Без всех выборок с одним порождающим графом: сеть его обычно не находит.
+  \smallskip
+
+  Выборка темы 7 вне библиотеки: прогноз — пустой граф, отказ срабатывает.\\
+  Правило отказа: вернуть пустой граф, если выборка далека от обучающих\\
+  или прогноз не лучше пустого графа по $J$.
+\end{frame}
+
+\begin{frame}{Выборка и её аппроксимация}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \includegraphics[width=\textwidth]{approximation_lab06-rlc}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \raggedright
+      Итоги
+      \begin{itemize}
+        \item RLC-контур. Решение уравнений прогноза отличается от измерений на \RlcErrorA\ (заряд $a$) и \RlcErrorB\ (ток $b$) их нормы; это \RlcNoiseA\ и \RlcNoiseB\ стандартного отклонения шума.
+        \item Сеть распознаёт модель среди виденных; прогноз в~\CostRatio\ раз быстрее семплера ЛР3, если не считать обучение.
+        \item Новую структуру сеть обычно не выводит.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}

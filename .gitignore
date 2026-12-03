@@ -5,3 +5,8 @@ __pycache__/
 .ipynb_checkpoints/
 tmp/
 slides/lab3_fonts.tex
+slides/lab4_fonts.tex
+.DS_Store
+
+# Lab 4 raw data (197 MB): not stored here, sources are in data/lab4/manifest.json.
+/data/lab4/raw

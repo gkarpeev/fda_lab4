@@ -8,6 +8,7 @@ description = "Symbolic and numerical Maxwell scattering and tag-reader coupling
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26,<3", "scipy>=1.12,<2", "sympy>=1.12,<2", "matplotlib>=3.8,<4", "networkx>=3.2,<4", "PyYAML>=6,<7", "requests>=2.31,<3"]
 [project.optional-dependencies]
+lab4 = ["torch>=2.2,<3"]
 lab = ["pytest>=8,<10", "nbformat>=5,<6", "nbclient>=0.10,<1", "ipykernel>=6,<8", "symengine>=0.13,<1", "jupyterlab>=4,<5", "ruff>=0.9,<1"]
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -17,7 +18,7 @@ pythonpath = ["src"]
 [tool.ruff]
 line-length = 79
 target-version = "py310"
-include = ["src/emlab/intervention.py", "src/emlab/lab2_*.py", "scripts/*lab2.py", "tests/test_intervention.py", "tests/test_lab2.py", "notebooks/lab2_interventions.ipynb", "src/graphmh/*.py", "src/emlab/lab3_*.py", "scripts/*lab3*.py", "tests/test_graphmh.py", "tests/test_lab3.py", "notebooks/lab3_metropolis_hastings.ipynb"]
+include = ["src/emlab/intervention.py", "src/emlab/lab2_*.py", "scripts/*lab2.py", "tests/test_intervention.py", "tests/test_lab2.py", "notebooks/lab2_interventions.ipynb", "src/graphmh/*.py", "src/emlab/lab3_*.py", "scripts/*lab3*.py", "tests/test_graphmh.py", "tests/test_lab3.py", "notebooks/lab3_metropolis_hastings.ipynb", "src/eqgraph/*.py", "scripts/*lab4*.py", "tests/test_eqgraph*.py", "src/graphflow/*.py", "tests/test_graphflow*.py", "notebooks/lab4_graph_flow.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
@@ -25,3 +26,4 @@ select = ["E", "F", "I"]
 [tool.ruff.lint.per-file-ignores]
 # Rows of Markdown tables and display formulas cannot be wrapped.
 "scripts/build_lab3.py" = ["E501"]
+"scripts/build_lab4.py" = ["E501"]
