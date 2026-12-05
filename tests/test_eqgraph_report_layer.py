@@ -21,12 +21,15 @@ from eqgraph.approximation import (
 )
 from eqgraph.collection import build_base, models
 from eqgraph.config import DEFAULT_CONFIG
+from eqgraph.experiment import ExperimentSettings
 from eqgraph.facts import (
     _add,
     _flat,
+    collection_facts,
     finds_held_out_graph,
     held_out_rest,
     main_posterior,
+    objective_by_level,
     render,
 )
 from eqgraph.lab_generated import RLC_WEIGHTS, rlc
@@ -128,6 +131,76 @@ def test_facts_are_flat_and_defined_once():
     found = {"a": 1}
     with pytest.raises(ValueError, match="defined twice"):
         _add(found, {"a": 2, "b": 3})
+
+
+def fake_collection():
+    """One base sample with its copies for every model; the minimiser of J
+    is the true graph everywhere except on the turbine. The turbine has
+    four base samples, and at level l the minimiser misses the true graph
+    on the first l of them: it is ȧ ← a∂a alone on the first and the
+    third and ȧ ← Δa alone on the second. The sample outside the library
+    has no true graph."""
+    common = mask_of(["u_t <- v", "v_t <- u"])
+    turbine = mask_of(["u_t <- u_xx", "u_t <- u*u_x"])
+    advection, viscosity = mask_of(["u_t <- u*u_x"]), mask_of(["u_t <- u_xx"])
+    misses = [advection, viscosity, advection]
+    alphas = (0.0, *DEFAULT_CONFIG.copy_levels)
+    rows = []
+    for kind, _, name, *_ in models(DEFAULT_CONFIG):
+        truth = turbine if name == "lab02-turbine" else common
+        if kind == "outside":
+            truth = np.zeros(len(EDGES), dtype=bool)
+        for base in range(4 if name == "lab02-turbine" else 1):
+            for level, alpha in enumerate(alphas):
+                missed = name == "lab02-turbine" and base < level
+                rows.append(
+                    {
+                        "model": name,
+                        "kind": kind,
+                        "level": level,
+                        "alpha": alpha,
+                        "has_truth": kind != "outside",
+                        "truth": truth,
+                        "minimiser": misses[base] if missed else truth,
+                    }
+                )
+    arrays = {key: np.array([row[key] for row in rows]) for key in rows[0]}
+    arrays.update(
+        minimiser_without_stability=arrays["minimiser"],
+        part=np.zeros(len(rows), dtype=int),
+        draws=np.zeros((len(rows), 1, len(EDGES)), dtype=bool),
+    )
+    return SimpleNamespace(
+        arrays=arrays, config=DEFAULT_CONFIG, settings=ExperimentSettings()
+    )
+
+
+def test_the_minimiser_of_j_by_level_and_its_most_frequent_other_graph():
+    """At level l the minimiser misses on l of the four turbine samples
+    and on no sample of the eight other lab models: on l of twelve lab
+    samples. Six of the sixteen turbine samples miss, four of them with
+    ȧ ← a∂a: a quarter of all sixteen, two thirds of the six."""
+    saved = fake_collection()
+    found = collection_facts(saved)
+    alphas, _ = objective_by_level(saved)
+    assert alphas == [0, 1, 2, 4]
+    levels = range(len(alphas))
+    turbine = [found[f"objective_level_lab02_turbine_{i}"] for i in levels]
+    assert turbine == [1, 0.75, 0.5, 0.25]
+    lab = [found[f"objective_level_lab_{i}"] for i in levels]
+    assert lab == pytest.approx([1, 11 / 12, 10 / 12, 9 / 12])
+    assert [found[f"objective_level_synthetic_{i}"] for i in levels] == [1] * 4
+    key = "objective_other_lab02_turbine"
+    others = {name for name in found if name.startswith("objective_other_")}
+    assert others == {key, f"{key}_share"}
+    assert found[key] == r"$\{\dot a \leftarrow a\,\partial a\}$"
+    assert found[f"{key}_share"] == 0.25
+
+
+def test_true_graphs_are_counted_over_the_samples_that_have_one():
+    """Two true graphs; the empty row of the sample outside the library is
+    not a third."""
+    assert collection_facts(fake_collection())["structures"] == 2
 
 
 def fake_split():

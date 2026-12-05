@@ -72,7 +72,7 @@
 
 \begin{frame}{Выборка и граф модели}
   \centering
-  \includegraphics[width=0.84\textwidth]{library}
+  \includegraphics[width=0.80\textwidth]{library}
 
   {\small
   \begin{tabular}{@{}l@{\quad}l@{}}
@@ -80,10 +80,11 @@
     $\partial,\ \Delta$ & производные по пространству первого и второго порядка; $a\,\partial a$ — перенос \\
     $G$ & граф: набор рёбер «слагаемое $\to$ производная» из $K=\Edges$ кандидатов \\
     $w_e$ & параметр ребра $e$: производная равна сумме слагаемых графа с параметрами $w_e$ \\
+    $A$ & доступные рёбра выборки: их слагаемые можно вычислить по её данным \\
   \end{tabular}}
 \end{frame}
 
-\begin{frame}{Коллекция и цели обучения}
+\begin{frame}{Коллекция}
   \vspace{0pt}% иначе beamer примет группу ниже за подзаголовок и не напечатает её
   {\small
   \begin{tabular}{@{}lcc>{\raggedright\arraybackslash}p{0.56\textwidth}@{}}
@@ -95,9 +96,16 @@
     вне библиотеки & \ModelsOutside & \SamplesOutside & измерение: растяжение силикона, тема 7 \\
     \bottomrule
   \end{tabular}}
-  \smallskip
+  \bigskip
 
-  У выборки \Copies\ копии с интервенцией: шум в $\alpha=\CopyLevels$ ошибки измерения.
+  \begin{tabular}{@{}l@{\quad}l@{}}
+    копии & у выборки \Copies\ копии с интервенцией: шум в $\alpha=\CopyLevels$ ошибки измерения \\
+    части & обучение \PartTrain, валидация \PartValidation, тест \PartTest\ выборок \\
+          & копии лежат в той же части, что и их выборка \\
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Целевая функция и графы выборки}
   \[
     J(G)=\underbrace{\tfrac12\chi^2(G)}_{\text{невязка}}
     +\tfrac12\ln m\,\Bigl(\underbrace{|G|}_{\text{число рёбер}}
@@ -106,10 +114,43 @@
   {\small
   \begin{tabular}{@{}l@{\quad}l@{}}
     $J(G)$ & целевая функция ЛР3; $m$ — число строк регрессии, $u_e\in[0,1]$, $\lambda=\Weight$ \\
-    $\True$ & порождающий граф: рёбра уравнения выборки; у измерения — ожидаемого \\
-    $\Best$ & граф с наименьшим $J$, найден перебором \\
-    $\beta=\MainBeta$ & вероятность того, что целевой граф — $\True$; иначе это один из \Draws\ графов семплера \\
+    $\True$ & порождающий граф: рёбра уравнения выборки; у измерения ЛР1 — ожидаемого \\
+    $\Best$ & граф с наименьшим $J$; найден перебором, без сведений о $\True$ \\
+    $\pi(G)$ & распределение $\propto\exp(-J(G))$; из него семплер ЛР3 выдал \Draws\ графов выборки \\
   \end{tabular}}
+  \medskip
+
+  У моделей коллекции \Structures\ разных порождающих графов.\\
+  $\Best=\True$ в \ObjectiveSynthetic\ синтетических выборок и в \ObjectiveLab\ выборок ЛР1.
+\end{frame}
+
+\begin{frame}{Цель обучения}
+  Целевой граф выбирается заново каждый раз, когда выборка попадает в обучение:
+  \smallskip
+
+  \begin{tabular}{@{}l@{\quad}l@{}}
+    с вероятностью $\beta$ & порождающий граф $\True$ \\
+    с вероятностью $1-\beta$ & один из \Draws\ графов семплера, равновероятно \\
+  \end{tabular}
+  \medskip
+
+  {\centering\small
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{прогноз равен $\True$} & \multicolumn{2}{c}{прогноз равен $\Best$} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    $\beta$ & синтетика & ЛР1 & синтетика & ЛР1 \\
+    \midrule
+    0 & \BetaZeroSyntheticTrue & \BetaZeroLabTrue & \BetaZeroSyntheticBest & \BetaZeroLabBest \\
+    0.5 & \BetaHalfSyntheticTrue & \BetaHalfLabTrue & \BetaHalfSyntheticBest & \BetaHalfLabBest \\
+    1 & \BetaOneSyntheticTrue & \BetaOneLabTrue & \BetaOneSyntheticBest & \BetaOneLabBest \\
+    \bottomrule
+  \end{tabular}\par}
+  \smallskip
+
+  Доли тестовых выборок; сеть от пустого графа, среднее по трём запускам.\\
+  С ростом $\beta$ прогноз чаще равен $\True$, на синтетике реже равен $\Best$.\\
+  $\beta=\MainBeta$ задано до эксперимента. При $\beta\ge 1/2$ ни одна другая цель не вероятнее $\True$.
 \end{frame}
 
 \begin{frame}{Алгоритм}
@@ -118,9 +159,9 @@
           иначе из исходного графа $z_0$.
     \item Обучение: сеть $p_\theta^k(z_\tau,\tau,c)$ — вероятность того, что ребро $k$ есть в $z_1$;\\
           функция потерь — перекрёстная энтропия.
-    \item Прогноз от пустого графа: на шаге $n=0,\dots,N-1$ ребро с вероятностью\\
-          $1/(N-n)$ получает новое значение: 1 с вероятностью $p_\theta^k$, иначе 0.
-    \item Ответ $\Forecast$ — самый частый конечный граф из $D$ цепей.
+    \item Прогноз: на шаге $n<N$ каждое доступное ребро с вероятностью $1/(N-n)$\\
+          получает новое значение: 1 с вероятностью $p_\theta^k$, иначе 0.
+    \item Цепей $D$, все от пустого графа; ответ $\Forecast$ — самый частый конечный граф.
   \end{enumerate}
   \medskip
 
@@ -210,6 +251,32 @@
   \end{columns}
 \end{frame}
 
+\begin{frame}{Где минимум $J$ не равен порождающему графу}
+  \vspace{0pt}% иначе beamer примет группу ниже за подзаголовок и не напечатает её
+  {\small
+  \begin{tabular}{@{}lcc>{\raggedright\arraybackslash}p{0.31\textwidth}cc@{}}
+    \toprule
+    & \multicolumn{2}{c}{$\Best=\True$} & & \multicolumn{2}{c}{тест: граф равен $\True$} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){5-6}
+    модель & $\alpha=0$ & $\alpha=4$ & чаще всего вместо $\True$ & сеть & минимум $J$ \\
+    \midrule
+    турбина & \LevelTurbineBase & \LevelTurbineLast & один перенос $a\,\partial a$, без вязкости $\Delta a$ & \ModelTurbineNetwork & \ModelTurbineMinimiser \\
+    \addlinespace
+    лабиринт & \LevelMazeBase & \LevelMazeLast & лишнее ребро $\dot b\leftarrow a$ & \ModelMazeNetwork & \ModelMazeMinimiser \\
+    \addlinespace
+    теплопроводность & \LevelHeatBase & \LevelHeatLast & нет теплоотдачи $\dot a\leftarrow a$ & \ModelHeatNetwork & \ModelHeatMinimiser \\
+    \bottomrule
+  \end{tabular}}
+  \medskip
+
+  $\alpha$ — уровень интервенции: к данным добавлен шум в $\alpha$ ошибок измерения.\\
+  У лабиринта и теплопроводности доля $\Best=\True$ падает с ростом $\alpha$.\\
+  У турбины, измерения, она от $\alpha$ не зависит.
+  \smallskip
+
+  Сеть на этих моделях права чаще: она видела их порождающие графы в обучении.
+\end{frame}
+
 \begin{frame}{Вне коллекции}
   \centering
   \includegraphics[width=0.71\textwidth]{held_out}
@@ -236,10 +303,26 @@
       \begin{itemize}
         \item RLC-контур. Решение уравнений прогноза отличается от измерений на \RlcErrorA\ (заряд $a$) и \RlcErrorB\ (ток $b$) их нормы; это \RlcNoiseA\ и \RlcNoiseB\ стандартного отклонения шума.
         \item Сеть распознаёт модель среди виденных; прогноз в~\CostRatio\ раз быстрее семплера ЛР3, если не считать обучение.
-        \item Новую структуру сеть обычно не выводит.
       \end{itemize}
     \end{column}
   \end{columns}
+\end{frame}
+
+\begin{frame}{Ограничения и что улучшить}
+  \vspace{0pt}% иначе beamer примет группу ниже за подзаголовок и не напечатает её
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.52\textwidth}>{\raggedright\arraybackslash}p{0.42\textwidth}@{}}
+    \toprule
+    ограничение & что улучшить \\
+    \midrule
+    Новую структуру сеть обычно не выводит: в~коллекции \Structures\ порождающих графов. & Пополнить коллекцию уравнениями с~другими графами. \\
+    \addlinespace
+    Эйлер из ЛР1: сеть права в~\EulerNetwork\ выборок, по запускам от~\EulerNetworkMin\ до~\EulerNetworkMax; данные — одна траектория. & Добавить траектории; выровнять вклад моделей в~обучении. \\
+    \addlinespace
+    Расстояние до обучающих выборок плохо отделяет неверные прогнозы: без одной модели ЛР1 площадь под ROC-кривой \SeparationLabAuc\ при случайном уровне 0.5. & Уточнять прогноз по~$J$: запускать от~него семплер ЛР3. \\
+    \addlinespace
+    Параметры вдоль цепи почти не наследуются. & Менять силу штрафа по шагам: большая в~середине цепи, ноль в~конце. \\
+    \bottomrule
+  \end{tabular}
 \end{frame}
 
 \end{document}

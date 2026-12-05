@@ -35,10 +35,12 @@ from eqgraph.facts import (
     model_names,
     most_frequent_forecast,
     novelty_separation,
+    objective_by_level,
+    other_minimisers,
     outside_levels,
     per_model,
 )
-from eqgraph.library import EDGE_NAMES
+from eqgraph.library import EDGE_NAMES, mask_of
 from eqgraph.notebook import (
     NOTEBOOK_PATH,
     exact_check,
@@ -118,6 +120,53 @@ def objective_claims(values, saved):
         < min(share[name] for name in names if name not in rarest),
         "among all models, turbine, maze and heat have the three lowest "
         "shares of G* = G° (with stability)",
+    )
+    _, by_level = objective_by_level(saved)
+    for name in ("lab10-maze", "lab09-heat"):
+        levels = by_level[name]
+        _require(
+            np.all(np.diff(levels) <= 0) and levels[-1] < levels[0],
+            f"on {name} the share of G* = G° does not grow from one level of "
+            "the intervention to the next and is lower at the last level "
+            "than at level 0",
+        )
+    turbine = by_level["lab02-turbine"]
+    # A level has twenty turbine samples: one base sample of twenty is 0.05
+    # of the share, two are 0.10. The bound halfway between accepts a
+    # difference of one sample whatever the rounding.
+    _require(
+        max(turbine) - min(turbine) < 0.075,
+        "on lab02-turbine the share of G* = G° does not depend on the level "
+        "of the intervention: the shares differ by at most one sample of "
+        "twenty",
+    )
+    others = other_minimisers(saved)
+    graph, _ = others["lab02-turbine"]
+    _require(
+        np.array_equal(graph, mask_of(["u_t <- u*u_x"])),
+        "the most frequent G* ≠ G° on lab02-turbine is the single edge "
+        "ȧ ← a∂a: advection without the viscous edge ȧ ← Δa",
+    )
+    arrays = saved.arrays
+
+    def changes(name):
+        """Edges that the most frequent G* ≠ G° of a model adds to its G°,
+        and edges that it removes."""
+        graph, _ = others[name]
+        truth = arrays["truth"][arrays["model"] == name][0]
+        return graph & ~truth, truth & ~graph
+
+    added, removed = changes("lab10-maze")
+    _require(
+        np.array_equal(added, mask_of(["v_t <- u"])) and not removed.any(),
+        "the most frequent G* ≠ G° on lab10-maze is its G° with the extra "
+        "edge ḃ ← a",
+    )
+    added, removed = changes("lab09-heat")
+    _require(
+        not added.any() and np.array_equal(removed, mask_of(["u_t <- u"])),
+        "the most frequent G* ≠ G° on lab09-heat is its G° without the edge "
+        "ȧ ← a",
     )
 
 
@@ -473,6 +522,20 @@ def slide_claims(values, saved):
         > values["test_synthetic_minimiser_same_graph_all_levels"],
         "on synthetic test samples too the network's share of one graph at "
         "all levels exceeds the minimiser's",
+    )
+    lab = values["objective_lab_with_stability"]
+    for name in ("lab02-turbine", "lab10-maze", "lab09-heat"):
+        _require(
+            values[f"objective_{model_key(name)}_with_stability"] < lab,
+            f"on {name} the share of G* = G° is below the share over all lab "
+            "samples",
+        )
+    alphas, _ = objective_by_level(saved)
+    _require(
+        alphas[0] == 0 and alphas[-1] == 4,
+        "the levels of the intervention run from alpha = 0 (the base "
+        "samples) to alpha = 4, the first and the last columns of the slide "
+        "table",
     )
 
 

@@ -24,9 +24,12 @@ from .facts import (
     main_configuration,
     main_posterior,
     model_descriptions,
+    model_names,
     network_size,
     novelty_separation,
+    objective_by_level,
     objective_shares,
+    other_minimisers,
     outside_levels,
     test_quality,
 )
@@ -132,18 +135,20 @@ def parts(saved):
     _table(["Выборки", *(PART_TITLES[part] for part in PARTS), "всего"], rows)
 
 
+def _objective_rows(saved):
+    """Name and title of each row of the tables of J: the kinds with a
+    true graph, then the lab models."""
+    rows = [(kind, KIND_TITLES[kind]) for kind in KINDS]
+    rows += [
+        (name, model_title(name)) for name in model_names(saved.config, "lab")
+    ]
+    return rows
+
+
 def objective(saved):
     """How often the minimiser of J is the true graph, with and without
     the stability term, over all samples of a kind or a lab model."""
     shares = objective_shares(saved)
-    names = [
-        *KINDS,
-        *(
-            row["model"]
-            for row in model_descriptions(saved)
-            if row["kind"] == "lab"
-        ),
-    ]
     _table(
         [
             "Выборки",
@@ -153,13 +158,42 @@ def objective(saved):
         ],
         [
             (
-                KIND_TITLES[name] if name in KINDS else model_title(name),
+                title,
                 shares[name]["samples"],
                 _share(shares[name]["with_stability"]),
                 _share(shares[name]["without_stability"]),
             )
-            for name in names
+            for name, title in _objective_rows(saved)
         ],
+    )
+
+
+def objective_levels(saved):
+    """How often the minimiser of J is the true graph at each level of the
+    intervention, and the most frequent other minimiser of a lab model
+    with its share among all samples of the model."""
+    alphas, shares = objective_by_level(saved)
+    others = other_minimisers(saved)
+    rows = []
+    for name, title in _objective_rows(saved):
+        row = [title, *(_share(share) for share in shares[name])]
+        if name in others:
+            graph, share = others[name]
+            row += [_graph(graph), _share(share)]
+        else:
+            row += [DASH, DASH]
+        rows.append(row)
+    _table(
+        [
+            "Выборки",
+            *(
+                f"${MINIMISER} = {TRUE_GRAPH}$, $\\alpha = {alpha:g}$"
+                for alpha in alphas
+            ),
+            f"Самый частый ${MINIMISER} \\ne {TRUE_GRAPH}$",
+            "Его доля среди выборок модели",
+        ],
+        rows,
     )
 
 

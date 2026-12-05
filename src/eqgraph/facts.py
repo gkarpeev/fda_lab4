@@ -102,7 +102,7 @@ def main_graphs(saved):
 
 def collection_counts(saved):
     """Sizes of the collection: samples and models by kind, parts by kind,
-    copies and sampler draws per sample."""
+    copies and sampler draws per sample, distinct true graphs."""
     arrays, config = saved.arrays, saved.config
     kinds = (*KINDS, "outside")
     counts = {
@@ -111,6 +111,9 @@ def collection_counts(saved):
         "copy_levels": ", ".join(f"{alpha:g}" for alpha in config.copy_levels),
         "draws": arrays["draws"].shape[1],
         "edges": len(EDGES),
+        "structures": len(
+            np.unique(arrays["truth"][arrays["has_truth"]], axis=0)
+        ),
     }
     for kind in kinds:
         counts[f"samples_{kind}"] = int(np.sum(arrays["kind"] == kind))
@@ -158,17 +161,24 @@ def model_descriptions(saved):
     return rows
 
 
+def kinds_and_models(saved):
+    """Rows of every kind with a true graph and of every model of these
+    kinds, as masks over the collection, by name."""
+    arrays = saved.arrays
+    named = {kind: arrays["kind"] == kind for kind in KINDS}
+    for kind in KINDS:
+        for name in model_names(saved.config, kind):
+            named[name] = arrays["model"] == name
+    return named
+
+
 def objective_shares(saved):
     """For every kind and every model: samples with a true graph and the
     share whose minimiser of J (with and without the stability term) is
     the true graph."""
-    arrays, config = saved.arrays, saved.config
-    named = {kind: arrays["kind"] == kind for kind in KINDS}
-    for kind in KINDS:
-        for name in model_names(config, kind):
-            named[name] = arrays["model"] == name
+    arrays = saved.arrays
     table = {}
-    for name, chosen in named.items():
+    for name, chosen in kinds_and_models(saved).items():
         truth = arrays["truth"][chosen]
         table[name] = {
             "samples": int(chosen.sum()),
@@ -181,6 +191,43 @@ def objective_shares(saved):
                 ).mean()
             ),
         }
+    return table
+
+
+def objective_by_level(saved):
+    """Alpha of every level of the intervention, base samples (level 0)
+    first, and for every kind and every model the share of its samples
+    at each level whose minimiser of J is the true graph."""
+    arrays = saved.arrays
+    found = matches(arrays["minimiser"], arrays["truth"])
+    levels = [arrays["level"] == i for i in np.unique(arrays["level"])]
+    alphas = []
+    for level in levels:
+        (alpha,) = np.unique(arrays["alpha"][level])
+        alphas.append(float(alpha))
+    shares = {
+        name: [float(found[chosen & level].mean()) for level in levels]
+        for name, chosen in kinds_and_models(saved).items()
+    }
+    return alphas, shares
+
+
+def other_minimisers(saved):
+    """For every model whose minimiser of J is not always its true graph:
+    the most frequent minimiser (a mask) among the samples where it
+    differs from the true graph, and the share of all samples of the
+    model whose minimiser it is."""
+    arrays = saved.arrays
+    minimiser = arrays["minimiser"]
+    differs = ~matches(minimiser, arrays["truth"])
+    table = {}
+    for name, chosen in kinds_and_models(saved).items():
+        other = chosen & differs
+        if name in KINDS or not other.any():
+            continue
+        graph, _ = most_frequent_graph(minimiser[other])
+        share = matches(minimiser[chosen], graph[None]).mean()
+        table[name] = graph, float(share)
     return table
 
 
@@ -617,7 +664,8 @@ def _add(found, values):
 
 
 def collection_facts(saved):
-    """Section 1: sizes and settings of the collection, every model."""
+    """Sections 1 and 2: sizes and settings of the collection; the
+    minimiser of J against the true graph of every kind and model."""
     config, settings = saved.config, saved.settings
     found = collection_counts(saved)
     _add(
@@ -632,6 +680,13 @@ def collection_facts(saved):
     )
     for name, shares in objective_shares(saved).items():
         _add(found, _flat(f"objective_{model_key(name)}", shares))
+    _, by_level = objective_by_level(saved)
+    for name, shares in by_level.items():
+        key = f"objective_level_{model_key(name)}"
+        _add(found, {f"{key}_{i}": share for i, share in enumerate(shares)})
+    for name, (graph, share) in other_minimisers(saved).items():
+        key = f"objective_other_{model_key(name)}"
+        _add(found, {key: math(graph_label(graph)), f"{key}_share": share})
     return found
 
 
